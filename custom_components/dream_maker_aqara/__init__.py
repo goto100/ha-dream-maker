@@ -8,7 +8,6 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .const import CONF_SOURCE_ENTRY_ID, MODEL, SOURCE_DOMAIN
-from .migration import migrate_monitors
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -34,7 +33,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not monitors:
         raise ConfigEntryNotReady("No Dream Maker air quality monitors found in the selected Aqara account")
 
-    migrate_monitors(hass, entry, monitors)
     entry.runtime_data = monitors
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
