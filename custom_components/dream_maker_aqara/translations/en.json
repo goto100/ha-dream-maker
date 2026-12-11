@@ -3,13 +3,40 @@
   "config": {
     "step": {
       "user": {
-        "description": "Select the Aqara Devices account linked to your Dream Maker devices.",
-        "data": { "source_entry_id": "Aqara Devices account" }
+        "title": "Sign in to Dream Maker",
+        "description": "Use the account from the legacy Dream Maker fresh air app.{detail}",
+        "data": {
+          "username": "Phone number",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to Dream Maker",
+        "description": "Use the account that owns these monitors. Existing entities keep their registry records.{detail}",
+        "data": {
+          "username": "Phone number",
+          "password": "Password"
+        }
+      },
+      "match": {
+        "title": "Match existing monitors",
+        "description": "The hardware IDs of these V2 monitors differ from the stored IDs. Select a previous monitor to preserve its name, history and automations. Leave a row empty if the device is new."
       }
     },
+    "error": {
+      "invalid_auth": "Dream Maker did not accept the phone number or password.",
+      "application_denied": "Dream Maker denied this application access to the account. Check this installation's V2 application authorization.",
+      "cannot_connect": "Could not connect to Dream Maker V2. Check the connection and try again.",
+      "cloud_error": "Dream Maker V2 returned an unexpected response.",
+      "no_monitors": "Sign-in succeeded. No air quality monitors were found in the rooms returned by this account.",
+      "wrong_account": "Use the phone number already associated with this entry.",
+      "duplicate_device": "Select each previous monitor at most once."
+    },
     "abort": {
-      "already_configured": "Dream Maker is already configured for this account.",
-      "no_source": "Add or enable an Aqara Devices account first."
+      "already_configured": "This Dream Maker account is already configured.",
+      "missing_application": "Configure this installation's V2 application name and AuthKey first. See the application authorization section in the integration documentation.",
+      "upgrade_existing": "Use Reauthenticate on the existing Dream Maker entry to keep its devices and entities.",
+      "reauth_successful": "The Dream Maker account has been connected."
     }
   }
 }

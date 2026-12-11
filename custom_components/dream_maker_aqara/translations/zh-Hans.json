@@ -3,13 +3,40 @@
   "config": {
     "step": {
       "user": {
-        "description": "选择在 Aqara Home 中关联了造梦者设备的账号。",
-        "data": { "source_entry_id": "Aqara Devices 账号" }
+        "title": "登录造梦者",
+        "description": "使用旧版《造梦者新风》的账号。{detail}",
+        "data": {
+          "username": "手机号",
+          "password": "密码"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新登录造梦者",
+        "description": "使用绑定了这些设备的造梦者账号。已有实体会沿用原记录。{detail}",
+        "data": {
+          "username": "手机号",
+          "password": "密码"
+        }
+      },
+      "match": {
+        "title": "匹配已有设备",
+        "description": "以下 V2 设备的硬件标识与旧记录不同。请选择对应的旧设备，以保留名称、历史和自动化引用。确实是新设备的行可以留空。"
       }
     },
+    "error": {
+      "invalid_auth": "造梦者未接受手机号或密码。",
+      "application_denied": "造梦者未授权此应用读取该账号。请检查此 HA 实例的 V2 应用授权。",
+      "cannot_connect": "未能连接造梦者 V2，请检查网络后重试。",
+      "cloud_error": "造梦者 V2 返回了异常响应。",
+      "no_monitors": "已登录。此账号返回的房间中没有空气质量监测器。",
+      "wrong_account": "请使用原先绑定此条目的手机号。",
+      "duplicate_device": "每台旧设备只能选一次。"
+    },
     "abort": {
-      "already_configured": "这个账号已配置造梦者集成。",
-      "no_source": "请先添加或启用一个 Aqara Devices 账号。"
+      "already_configured": "此造梦者账号已配置。",
+      "missing_application": "需要先配置本实例的 V2 应用名称与 AuthKey。请参阅集成文档中的“应用授权”。",
+      "upgrade_existing": "请在现有造梦者配置条目的“重新验证”中登录，以保留设备和实体。",
+      "reauth_successful": "造梦者账号已连接。"
     }
   }
 }

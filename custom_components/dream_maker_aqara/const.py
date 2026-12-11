@@ -1,11 +1,10 @@
-"""Aqara model and resource identifiers for the Dream Maker air quality monitor."""
+"""Identifiers used by existing Home Assistant installations."""
+
+from datetime import timedelta
 
 DOMAIN = "dream_maker_aqara"
-SOURCE_DOMAIN = "ha_aqara_devices"
-CONF_SOURCE_ENTRY_ID = "source_entry_id"
-MODEL = "aqara.adetector.drcn01"
-TEMPERATURE = "0.1.85"
-HUMIDITY = "0.2.85"
-PM25 = "0.20.85"
-CO2 = "0.6.85"
-RESOURCE_IDS = (TEMPERATURE, HUMIDITY, PM25, CO2)
+POLL_INTERVAL = timedelta(minutes=5)
+MAX_SAMPLE_AGE = 3 * POLL_INTERVAL
+
+# Keep the unique ID suffixes registered by 1.x for Recorder and Home bridges.
+SENSOR_ID_SUFFIX = {"temp": "0.1.85", "rh": "0.2.85", "pm25": "0.20.85", "co2": "0.6.85"}

@@ -1,39 +1,69 @@
-"""Read Dream Maker monitors through an existing Aqara Devices entry."""
+"""Set up a Dream Maker account using the manufacturer's V2 service."""
 
-from aiohttp import ClientError
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import Platform
+from dataclasses import dataclass
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import CONF_SOURCE_ENTRY_ID, MODEL, SOURCE_DOMAIN
+from .api import AccountDenied, ApplicationDenied, CloudError, DreamMakerClient, Monitor, SessionDenied
+from .const import DOMAIN
 
 PLATFORMS = [Platform.SENSOR]
+CONFIG_SCHEMA = vol.Schema({
+    DOMAIN: vol.Schema({
+        vol.Required("app_name"): vol.All(cv.string, vol.Length(min=1)),
+        vol.Required("auth_key"): vol.All(cv.string, vol.Length(min=1)),
+    }),
+}, extra=vol.ALLOW_EXTRA)
 
 
-def source_api(hass: HomeAssistant, source_entry_id: str):
-    """Get the client owned by the currently loaded Aqara entry."""
-    source = hass.config_entries.async_get_entry(source_entry_id)
-    if source is None or source.state is not ConfigEntryState.LOADED:
-        raise UpdateFailed("The selected Aqara Devices entry is not loaded")
+@dataclass
+class Account:
+    client: DreamMakerClient
+    monitors: list[Monitor]
 
-    source_data = hass.data.get(SOURCE_DOMAIN, {}).get(source_entry_id, {})
-    if (api := source_data.get("api")) is None:
-        raise UpdateFailed("The selected Aqara Devices entry has no API client")
-    return api
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    if DOMAIN in config:
+        hass.data[DOMAIN] = config[DOMAIN]
+    return True
+
+
+def account_client(hass: HomeAssistant, data: dict) -> DreamMakerClient:
+    if DOMAIN not in hass.data:
+        raise ApplicationDenied("Configure the V2 application name and AuthKey for this installation")
+    return DreamMakerClient(
+        async_get_clientsession(hass), hass.data[DOMAIN], data[CONF_USERNAME], data["password_digest"],
+    )
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if entry.version == 1:
+        # A 1.x entry holds an Aqara source ID, never Dream Maker credentials.
+        # Keep its registry and data until the user signs in to the new service.
+        hass.config_entries.async_update_entry(entry, version=2)
+    return entry.version == 2
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if CONF_USERNAME not in entry.data:
+        raise ConfigEntryAuthFailed("Sign in to Dream Maker to upgrade this account to V2")
     try:
-        api = source_api(hass, entry.data[CONF_SOURCE_ENTRY_ID])
-        monitors = await api.get_devices_by_model(MODEL)
-    except (ClientError, TimeoutError, RuntimeError, UpdateFailed) as err:
-        raise ConfigEntryNotReady(f"Could not discover Dream Maker air quality monitors: {err}") from err
-    if not monitors:
-        raise ConfigEntryNotReady("No Dream Maker air quality monitors found in the selected Aqara account")
-
-    entry.runtime_data = monitors
+        client = account_client(hass, entry.data)
+        monitors = await client.monitors()
+    except ApplicationDenied as err:
+        raise ConfigEntryError(str(err)) from err
+    except (AccountDenied, SessionDenied) as err:
+        raise ConfigEntryAuthFailed(str(err)) from err
+    except CloudError as err:
+        raise ConfigEntryNotReady(str(err)) from err
+    entry.runtime_data = Account(client, monitors)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
