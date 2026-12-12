@@ -1,0 +1,36 @@
+{
+  "title": "Dream Maker",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Dream Maker",
+        "description": "Use the account from the legacy Dream Maker fresh air app.{detail}",
+        "data": {
+          "username": "Phone number",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to Dream Maker",
+        "description": "Use the account that owns these monitors. Existing entities keep their registry records.{detail}",
+        "data": {
+          "username": "Phone number",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Dream Maker did not accept the phone number or password.",
+      "application_denied": "Dream Maker refused this installation’s V2 application authorization.",
+      "cannot_connect": "Could not connect to Dream Maker V2. Check the connection and try again.",
+      "cloud_error": "Dream Maker V2 returned an unexpected response.",
+      "no_monitors": "Sign-in succeeded. No air quality monitors were found in the rooms returned by this account.",
+      "wrong_account": "Use the phone number already associated with this entry.",
+      "application_config": "The local dream_maker_cloud.local.yaml file is unreadable or lacks the application name and AuthKey."
+    },
+    "abort": {
+      "already_configured": "This Dream Maker account is already configured.",
+      "reauth_successful": "The Dream Maker account has been connected."
+    }
+  }
+}

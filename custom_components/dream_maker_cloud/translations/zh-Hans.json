@@ -1,0 +1,36 @@
+{
+  "title": "造梦者",
+  "config": {
+    "step": {
+      "user": {
+        "title": "登录造梦者",
+        "description": "使用旧版《造梦者新风》的账号。{detail}",
+        "data": {
+          "username": "手机号",
+          "password": "密码"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新登录造梦者",
+        "description": "使用绑定了这些设备的造梦者账号。已有实体会沿用原记录。{detail}",
+        "data": {
+          "username": "手机号",
+          "password": "密码"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "造梦者未接受手机号或密码。",
+      "application_denied": "造梦者未接受本实例的 V2 应用授权。",
+      "cannot_connect": "未能连接造梦者 V2，请检查网络后重试。",
+      "cloud_error": "造梦者 V2 返回了异常响应。",
+      "no_monitors": "已登录。此账号返回的房间中没有空气质量监测器。",
+      "wrong_account": "请使用原先绑定此条目的手机号。",
+      "application_config": "无法读取 HA 本地的 dream_maker_cloud.local.yaml，或其中缺少应用名称和 AuthKey。"
+    },
+    "abort": {
+      "already_configured": "此造梦者账号已配置。",
+      "reauth_successful": "造梦者账号已连接。"
+    }
+  }
+}
