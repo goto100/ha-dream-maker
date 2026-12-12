@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from .const import MAX_SAMPLE_AGE, SENSOR_ID_SUFFIX
+from .const import MAX_SAMPLE_AGE, MEASUREMENTS
 
 BASE_URL = "https://api.dream-maker.com:8444/APIServerV2"
 _LOGGER = logging.getLogger(__name__)
@@ -32,6 +32,10 @@ class ApplicationDenied(CloudError):
     """The vendor rejected the installation's application authorization."""
 
 
+class ApplicationConfigError(CloudError):
+    """The HA installation's local application configuration could not be read."""
+
+
 class AccountDenied(CloudError):
     """The vendor rejected the account credentials."""
 
@@ -45,6 +49,7 @@ class Monitor:
     device_id: str
     room_id: str
     name: str
+    serial_number: str | None = None
 
 
 def password_digest(password: str) -> str:
@@ -53,8 +58,8 @@ def password_digest(password: str) -> str:
 
 
 def hardware_key(identifier: str) -> str:
-    """Compare the old Aqara MAC and the vendor MAC without using room names."""
-    value = identifier.removeprefix("O.dream.").lower().replace("-", ":")
+    """Normalize MAC-form identifiers and preserve opaque vendor identifiers."""
+    value = identifier.lower().replace("-", ":")
     if MAC_PATTERN.fullmatch(value):
         return value.replace(":", "")
     return identifier
@@ -82,7 +87,7 @@ def parse_readings(room: dict, device_id: str, now: float) -> dict[str, float]:
     if not isinstance(values, dict):
         raise CloudError("Room response is missing monitor readings")
     result = {}
-    for key in SENSOR_ID_SUFFIX:
+    for key in MEASUREMENTS:
         raw = values.get(key)
         if raw is None:
             continue
@@ -159,15 +164,15 @@ class DreamMakerClient:
             self._token = token
             self._generation += 1
 
-    async def _read(self, path: str):
+    async def _read(self, path: str, *, params=None):
         if self._token is None:
             await self._authorize(self._generation)
         generation = self._generation
         try:
-            return await self._get(path, token=self._token)
+            return await self._get(path, params=params, token=self._token)
         except SessionDenied:
             await self._authorize(generation)
-            return await self._get(path, token=self._token)
+            return await self._get(path, params=params, token=self._token)
 
     async def _room(self, room_id: str) -> dict:
         room = await self._read("/room/info/" + quote(room_id, safe=""))
@@ -176,7 +181,7 @@ class DreamMakerClient:
         return room
 
     async def monitors(self) -> list[Monitor]:
-        rooms = await self._read("/room/list")
+        rooms = await self._read("/room/list", params={"creatorOnly": "false"})
         if not isinstance(rooms, list):
             raise CloudError("Invalid V2 room list")
         found = {}
@@ -185,8 +190,9 @@ class DreamMakerClient:
                 raise CloudError("V2 room has no room ID")
             room_id = str(room["room_id"])
             checker = room.get("checker")
-            if checker is None:
-                checker = (await self._room(room_id)).get("checker")
+            if not isinstance(checker, dict) or not checker.get("sn"):
+                room = await self._room(room_id)
+                checker = room.get("checker")
             if checker is None:
                 continue
             if not isinstance(checker, dict) or not checker.get("device_id"):
@@ -195,8 +201,9 @@ class DreamMakerClient:
             key = hardware_key(device_id)
             if key in found and found[key].room_id != room_id:
                 raise CloudError("V2 listed the same monitor in multiple rooms")
-            name = checker.get("nickname") or room.get("room_name") or "Dream Maker"
-            found[key] = Monitor(device_id, room_id, str(name))
+            name = checker.get("nickname") or room.get("name") or "Dream Maker"
+            serial = checker.get("sn")
+            found[key] = Monitor(device_id, room_id, str(name), str(serial) if serial else None)
         return list(found.values())
 
     async def readings(self, monitor: Monitor) -> dict[str, float]:

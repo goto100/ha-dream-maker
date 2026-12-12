@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator, UpdateFailed
 
 from .api import AccountDenied, CloudError, DreamMakerClient, Monitor, SessionDenied, hardware_key
-from .const import DOMAIN, POLL_INTERVAL, SENSOR_ID_SUFFIX
+from .const import DOMAIN, POLL_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 SENSORS = (
@@ -51,10 +51,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     account = entry.runtime_data
-    aliases = entry.data.get("registry_ids", {})
     for monitor in account.monitors:
         key = hardware_key(monitor.device_id)
-        registry_id = aliases.get(key, key)
         coordinator = DataUpdateCoordinator(
             hass, _LOGGER, config_entry=entry, name=f"Dream Maker {monitor.name}",
             update_interval=POLL_INTERVAL, always_update=False,
@@ -62,7 +60,7 @@ async def async_setup_entry(
         )
         await coordinator.async_refresh()
         async_add_entities([
-            AirQualitySensor(coordinator, monitor, registry_id, description) for description in SENSORS
+            AirQualitySensor(coordinator, monitor, key, description) for description in SENSORS
         ])
 
 
@@ -73,10 +71,10 @@ class AirQualitySensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, monitor: Monitor, registry_id: str, description: SensorEntityDescription):
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{registry_id}_{SENSOR_ID_SUFFIX[description.key]}"
+        self._attr_unique_id = f"{registry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, registry_id)}, name=monitor.name, manufacturer="Dream Maker",
-            model="Air quality monitor",
+            model="Air quality monitor", serial_number=monitor.serial_number,
         )
 
     @property

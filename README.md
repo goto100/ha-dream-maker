@@ -1,37 +1,30 @@
 # 造梦者 · Home Assistant
 
-从造梦者 V2 云端读取空气质量监测器的温度、相对湿度、PM2.5 和 CO₂。每台设备的四项传感器共用一次房间详情查询。轮询间隔为 5 分钟，设备离线或采样超过 15 分钟时会显示不可用。
+将旧版《造梦者新风》账号中的空气质量监测器接入 Home Assistant。集成通过 HTTPS 直接访问造梦者 V2 服务，支持温度、相对湿度、PM2.5 和 CO₂。
 
-## 应用授权
+## 接入
 
-旧版《造梦者新风》的 V2 登录接口同时校验应用身份和用户账号。部署方需要为自己的项目取得可用于此用途的 V2 应用名称和 AuthKey，并在 HA 实例配置一次。当前还没有已核实的自助申请入口。[社区登录流程参考](https://github.com/smc326/dream_maker/blob/cb06b5386f1a57c21019ce7483c4bc5afb9ec085/custom_components/dream_maker/core/client.py#L81-L105)
+1. 将 `https://github.com/goto100/ha-dream-maker` 作为「集成」添加到 HACS 或 Home Assistant 社区市场，安装 **Dream Maker**。手动安装时，将 `custom_components/dream_maker_cloud` 复制到 `/config/custom_components/`。按下节配置本实例的应用授权。
+2. 首次安装后重启 HA Core，打开[造梦者配置向导](https://my.home-assistant.io/redirect/config_flow_start/?domain=dream_maker_cloud)。
+3. 输入旧版 App 使用的手机号和密码。集成会读取此账号有权访问的房间，按监测器创建设备。
 
-在 HA 的 `configuration.yaml` 添加以下配置，然后在 `secrets.yaml` 中填入本项目获得的两个值。
+每台设备每 5 分钟读取一次房间详情，四个传感器共享这次请求。设备离线或云端采样超过 15 分钟时，对应传感器显示不可用。会话过期后，集成会用该账号重新登录。HA 保存用于 V2 登录的密码摘要，备份应按账号凭据保管。
+
+在旧版 App 中新添加监测器后，到「设置 → 设备与服务 → Dream Maker」重新加载账号，HA 会重新读取房间列表。
+
+从 1.x 升级时，需在上述配置向导中登录造梦者账号。原有 Aqara 版本和 2.x 使用不同的集成域。请先核对新传感器以及自动化、仪表盘和家庭桥接引用，再移除旧的 Dream Maker 配置项。
+
+## 本机应用配置
+
+集成从 HA 配置目录中的 `dream_maker_cloud.local.yaml` 读取应用授权。部署时将项目获准使用的两个值写入该文件，并将文件权限设为 `0600`。此文件独立于集成安装目录，更新集成会保留它。
 
 ```yaml
-dream_maker_aqara:
-  app_name: !secret dream_maker_v2_app_name
-  auth_key: !secret dream_maker_v2_auth_key
+app_name: "<项目的 V2 应用名称>"
+auth_key: "<项目的 V2 AuthKey>"
 ```
 
-## 配置账号
-
-1. 通过 HACS 安装对应版本，或将 `custom_components/dream_maker_aqara` 复制到 HA 的 `/config/custom_components/`。首次安装后重启 HA Core，使应用授权配置和集成生效。[在 HACS 中打开仓库](https://my.home-assistant.io/redirect/hacs_repository/?owner=goto100&repository=ha-dream-maker&category=integration)
-2. 在「设置 → 设备与服务 → 添加集成 → 造梦者」中输入旧版 App 的手机号和密码。集成通过 HTTPS 直接登录造梦者并查询该账号的房间。
-3. 在造梦者集成的设备列表查看四项传感器。账号新增设备后，重新加载该配置条目以再次发现设备。
-
-HA 保存手机号和 V2 登录需要的密码摘要。密码摘要可以用于登录，应按密码保管。用户会话仅保存在内存中，服务端拒绝旧会话时集成会自动重新登录并重试一次。
-
-## 从 1.x 升级
-
-保留原造梦者配置条目，在其「重新验证」提示中登录。集成用硬件标识匹配已有设备，保留实体 ID 和历史。如果 V2 的标识不同，配置界面会要求手动匹配。尚未在 V2 账号中出现的旧设备会继续保留在注册表中。
-
-此升级适用于本仓库的 `dream_maker_aqara` 条目。早期私有版本使用其他集成域，迁移它的实体需要单独核对归属。
-
-## 接口
-
-读数来自 `GET /APIServerV2/room/info/{room_id}` 的 `data.checker_status.status`。其中 `temp` 是温度（°C），`rh` 是相对湿度（%），`pm25` 是 PM2.5（µg/m³），`co2` 是二氧化碳浓度（ppm）。`checker_status.update_time` 是这组读数的采样时间。
+修改本机应用授权后，重新加载集成即可。集成使用云端设备标识关联同一台监测器，改名和重新登录都会保留它在 HA 中的实体记录。
 
 ## 许可证
 
-[MIT 许可证](LICENSE)
+[MIT](LICENSE)

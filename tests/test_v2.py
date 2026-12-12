@@ -5,7 +5,7 @@ import time
 import unittest
 from urllib.parse import urlsplit
 
-from custom_components.dream_maker_aqara.api import (
+from custom_components.dream_maker_cloud.api import (
     AccountDenied, ApplicationDenied, CloudError, DreamMakerClient, SessionDenied,
     hardware_key, parse_readings, password_digest,
 )
@@ -64,7 +64,7 @@ class Vendor:
             if self.login_reply:
                 return Reply(self.login_reply)
             return Reply({"code": 0, "data": {"app_key": f"session-{self.login_count}"}})
-        assert params is None
+        assert params == ({"creatorOnly": "false"} if path == "/room/list" else None)
         self.reads.append((path, headers["app_key"]))
         if not self.allowed or headers["app_key"] != f"session-{self.login_count}":
             return Reply({"code": 5, "msg": "App无调用接口权限"})
@@ -78,9 +78,11 @@ class Vendor:
 class V2Tests(unittest.IsolatedAsyncioTestCase):
     async def test_discovery_and_refresh(self):
         vendor = Vendor()
+        vendor.rooms["room-a"]["checker"].update(sn="DEVICE-SERIAL-1", nickname="Living room")
         client = DreamMakerClient(vendor, APP, PHONE, DIGEST)
         first, second = await client.monitors()
         self.assertEqual(first.device_id, "00:11:22:33:44:55")
+        self.assertEqual(first.serial_number, "DEVICE-SERIAL-1")
         self.assertEqual((await client.readings(second))["pm25"], 0)
         self.assertEqual(vendor.login_count, 1)
         vendor.login_count += 1  # The original session has expired.
@@ -102,7 +104,7 @@ class V2Tests(unittest.IsolatedAsyncioTestCase):
 
     def test_readings_freshness_and_identity(self):
         source = room("00:11:22:33:44:55", 3000, temp=-1.5, rh=0, pm25=0, co2=800)
-        self.assertEqual(hardware_key("O.dream.001122334455"), hardware_key(source["checker"]["device_id"]))
+        self.assertEqual(hardware_key("00-11-22-33-44-55"), hardware_key(source["checker"]["device_id"]))
         self.assertEqual(parse_readings(source, "001122334455", 3000), {"temp": -1.5, "rh": 0, "pm25": 0, "co2": 800})
         self.assertFalse(parse_readings(source, "001122334455", 3901))
         source["checker_status"]["status"].update(rh=101, pm25=float("nan"), co2=False)
